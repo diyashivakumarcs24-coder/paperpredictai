@@ -1,0 +1,83 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions      Session[]
+  questionPapers QuestionPaper[]
+  predictions   Prediction[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model QuestionPaper {
+  id            String   @id @default(cuid())
+  title         String
+  subject       String
+  year          Int
+  uploadedBy    String
+  fileUrl       String?
+  extractedText String?  @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user      User       @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@map("question_papers")
+}
+
+model Question {
+  id           String  @id @default(cuid())
+  paperId      String
+  chapter      String
+  marks        Int
+  questionText String  @db.Text
+  questionType String  // MCQ, SHORT_ANSWER, LONG_ANSWER, CASE_STUDY
+
+  paper QuestionPaper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+
+  @@map("questions")
+}
+
+model Prediction {
+  id              String   @id @default(cuid())
+  subject         String
+  generatedPaper  String   @db.Text
+  confidenceScore Float
+  chapterScores   Json     // Array of { chapter, score, reasons }
+  difficultyLevel String   @default("medium")
+  generatedBy     String
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [generatedBy], references: [id], onDelete: Cascade)
+
+  @@map("predictions")
+}
